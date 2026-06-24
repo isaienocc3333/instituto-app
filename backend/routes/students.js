@@ -5,9 +5,10 @@ const { validateStudent } = require('../middleware/validate');
 
 router.get('/', studentsController.getAll);
 router.get('/:id', studentsController.getById);
+router.get('/section/:sectionId', studentsController.getBySection);
+router.get('/search/:nie', studentsController.searchByNie); // ← NUEVA RUTA
 router.post('/', validateStudent, studentsController.create);
 router.put('/:id', validateStudent, studentsController.update);
 router.delete('/:id', studentsController.delete);
-router.get('/section/:sectionId', studentsController.getBySection);
 
 module.exports = router;

@@ -69,6 +69,35 @@ exports.update = async (req, res, next) => {
     }
 };
 
+exports.searchByNie = async (req, res, next) => {
+    try {
+        const { nie } = req.params;
+        
+        const result = await pool.query(`
+            SELECT 
+                e.*,
+                s.nombre as seccion_nombre,
+                s.grado,
+                s.tipo,
+                s.jornada
+            FROM estudiantes e
+            LEFT JOIN secciones s ON e.seccion_id = s.id
+            WHERE e.nie = $1
+        `, [nie]);
+        
+        if (result.rows.length === 0) {
+            return res.status(404).json({ 
+                error: 'Estudiante no encontrado',
+                message: `No se encontró ningún estudiante con NIE: ${nie}`
+            });
+        }
+        
+        res.json(result.rows[0]);
+    } catch (error) {
+        next(error);
+    }
+};
+
 exports.delete = async (req, res, next) => {
     try {
         const { id } = req.params;

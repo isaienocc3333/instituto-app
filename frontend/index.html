@@ -3,71 +3,188 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestión de Salones</title>
+    <title>Gestión de Salones · Instituto Cornelio Azenón</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        * { font-family: 'Segoe UI', system-ui, sans-serif; }
-        .card-hover { transition: all 0.2s ease; cursor: pointer; }
-        .card-hover:hover { transform: translateY(-4px); box-shadow: 0 12px 24px -8px rgba(0,0,0,0.12); }
-        .bg-soft { background: #f0f4f8; }
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        * { font-family: 'Inter', sans-serif; }
+        
+        .card-hover { 
+            transition: all 0.25s ease; 
+            cursor: pointer;
+        }
+        .card-hover:hover { 
+            transform: translateY(-6px); 
+            box-shadow: 0 20px 30px -10px rgba(79, 70, 229, 0.15); 
+        }
+        
+        .bg-soft { background: #f0f4ff; }
+        .shadow-card { box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.06); }
+        
+        .search-input:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+        }
+        
+        .modal-enter {
+            animation: modalIn 0.3s ease;
+        }
+        
+        @keyframes modalIn {
+            from { opacity: 0; transform: scale(0.95) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        
+        .badge {
+            background: linear-gradient(135deg, #eef2ff, #e0e7ff);
+        }
+        
+        .student-row:hover {
+            background: #f8faff;
+        }
+        
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #c4b5fd;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a78bfa;
+        }
     </style>
 </head>
-<body class="bg-soft p-6">
+<body class="bg-soft text-gray-700 antialiased p-4 md:p-8">
 
-    <div class="max-w-7xl mx-auto">
-        <!-- Header -->
-        <div class="flex justify-between items-center mb-6">
+    <!-- ============ HEADER ============ -->
+    <div class="max-w-7xl mx-auto mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-4 bg-white/70 backdrop-blur-sm p-4 rounded-2xl shadow-card border border-white/50">
             <div>
-                <h1 class="text-2xl font-bold text-gray-800 flex items-center gap-2">
-                    <i class="fas fa-school text-indigo-500"></i>
+                <h1 class="text-2xl font-extrabold text-slate-800 tracking-tight flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-lg">
+                        <i class="fas fa-chalkboard-teacher"></i>
+                    </span>
                     Salones · 2026
                 </h1>
-                <p class="text-sm text-gray-500">Instituto Nacional "Cornelio Azenón Sierra"</p>
+                <p class="text-xs text-slate-400 mt-0.5 flex items-center gap-2">
+                    <i class="fas fa-school text-indigo-300"></i> 
+                    Instituto Nacional "Cornelio Azenón Sierra" · Atiquizaya
+                </p>
             </div>
-            <div class="flex items-center gap-3 bg-white px-4 py-2 rounded-xl shadow-sm">
-                <i class="fas fa-database text-green-500"></i>
-                <span class="text-sm">PostgreSQL</span>
-                <span class="w-px h-6 bg-gray-300"></span>
-                <i class="fas fa-user-graduate text-indigo-400"></i>
-                <span id="totalStudents" class="font-semibold">0</span>
+            <div class="flex items-center gap-4 flex-wrap">
+                <!-- BOTÓN BUSCAR -->
+                <button onclick="openSearchModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-medium transition flex items-center gap-2 shadow-md shadow-indigo-200">
+                    <i class="fas fa-search"></i>
+                    Buscar por NIE
+                </button>
+                <!-- CONTADOR -->
+                <div class="flex items-center gap-3 bg-white px-4 py-2 rounded-xl shadow-card border border-gray-100">
+                    <i class="fas fa-database text-green-500"></i>
+                    <span class="text-xs font-medium text-slate-500">PostgreSQL</span>
+                    <span class="w-px h-6 bg-gray-200"></span>
+                    <i class="fas fa-user-graduate text-indigo-400"></i>
+                    <span id="totalStudents" class="text-sm font-bold text-slate-700">0</span>
+                </div>
             </div>
-        </div>
-
-        <!-- Mensaje de carga -->
-        <div id="loading" class="text-center py-12 text-gray-400">
-            <i class="fas fa-spinner fa-spin text-3xl"></i>
-            <p class="mt-2">Cargando datos...</p>
-        </div>
-
-        <!-- Grid de secciones -->
-        <div id="sectionGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-        </div>
-
-        <!-- Mensaje de error -->
-        <div id="errorMsg" class="hidden text-center py-12 text-red-500">
-            <i class="fas fa-exclamation-circle text-3xl"></i>
-            <p class="mt-2">Error al cargar los datos. Verifica que el backend esté corriendo.</p>
-            <button onclick="loadData()" class="mt-4 bg-indigo-500 text-white px-4 py-2 rounded-lg hover:bg-indigo-600">
-                Reintentar
-            </button>
         </div>
     </div>
 
-    <!-- Modal -->
-    <div id="modal" class="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 hidden">
-        <div class="bg-white w-full max-w-2xl mx-4 rounded-2xl shadow-xl max-h-[80vh] overflow-hidden">
-            <div class="p-4 border-b flex justify-between items-center">
-                <h2 id="modalTitle" class="text-lg font-bold"></h2>
-                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+    <!-- ============ LOADING ============ -->
+    <div id="loading" class="max-w-7xl mx-auto text-center py-16 text-gray-400">
+        <i class="fas fa-spinner fa-spin text-4xl text-indigo-400"></i>
+        <p class="mt-3 text-sm">Cargando datos...</p>
+    </div>
+
+    <!-- ============ ERROR ============ -->
+    <div id="errorMsg" class="max-w-7xl mx-auto hidden text-center py-16">
+        <i class="fas fa-exclamation-circle text-4xl text-red-400"></i>
+        <p class="mt-3 text-red-500 text-sm">Error al cargar los datos. Verifica que el backend esté corriendo.</p>
+        <button onclick="loadData()" class="mt-4 bg-indigo-500 hover:bg-indigo-600 text-white px-6 py-2 rounded-xl text-sm transition shadow-md shadow-indigo-200">
+            Reintentar
+        </button>
+    </div>
+
+    <!-- ============ GRID DE SECCIONES ============ -->
+    <div id="sectionGrid" class="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+    </div>
+
+    <!-- ============ MODAL DETALLE DE SECCIÓN ============ -->
+    <div id="detailModal" class="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 hidden p-4">
+        <div class="bg-white w-full max-w-3xl max-h-[85vh] rounded-2xl shadow-2xl overflow-hidden modal-enter">
+            <!-- Header -->
+            <div class="p-5 border-b flex justify-between items-center sticky top-0 bg-white z-10">
+                <div>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-indigo-400"><i class="fas fa-users mr-1"></i> Detalle de sección</span>
+                    <h2 id="detailTitle" class="text-xl font-bold text-slate-800 mt-0.5"></h2>
+                </div>
+                <button onclick="closeDetailModal()" class="w-9 h-9 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-600 transition text-xl">
+                    <i class="fas fa-times"></i>
+                </button>
             </div>
-            <div id="modalBody" class="p-4 overflow-y-auto max-h-[60vh]"></div>
+            <!-- Body -->
+            <div id="detailBody" class="p-5 overflow-y-auto max-h-[70vh]">
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ MODAL BUSCAR POR NIE ============ -->
+    <div id="searchModal" class="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 hidden p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden modal-enter">
+            <!-- Header -->
+            <div class="p-5 border-b flex justify-between items-center">
+                <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fas fa-search text-indigo-500"></i>
+                    Buscar estudiante
+                </h2>
+                <button onclick="closeSearchModal()" class="w-9 h-9 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-600 transition text-xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <!-- Body -->
+            <div class="p-5">
+                <p class="text-sm text-gray-400 mb-4">Ingresa el NIE del estudiante para ver sus datos completos.</p>
+                <div class="flex gap-2">
+                    <input id="searchInput" type="text" placeholder="Ej: 110227110" class="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 text-sm search-input transition">
+                    <button onclick="searchStudent()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl text-sm font-medium transition flex items-center gap-2 shadow-md shadow-indigo-200">
+                        <i class="fas fa-arrow-right"></i>
+                        Buscar
+                    </button>
+                </div>
+                <div id="searchResult" class="mt-5 hidden"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ MODAL RESULTADO DE BÚSQUEDA ============ -->
+    <div id="studentResultModal" class="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 hidden p-4">
+        <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden modal-enter">
+            <div class="p-5 border-b flex justify-between items-center">
+                <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fas fa-user-graduate text-indigo-500"></i>
+                    Datos del estudiante
+                </h2>
+                <button onclick="closeStudentResultModal()" class="w-9 h-9 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-600 transition text-xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="studentResultBody" class="p-5">
+            </div>
         </div>
     </div>
 
     <script>
-        const API_URL = 'http://localhost:5000/api';
+        // ============ CONFIGURACIÓN ============
+        const API_URL = window.location.hostname === 'localhost' 
+            ? 'http://localhost:5000/api' 
+            : '/api';
 
+        // ============ CARGAR DATOS ============
         async function loadData() {
             const grid = document.getElementById('sectionGrid');
             const loading = document.getElementById('loading');
@@ -85,39 +202,45 @@
                 loading.classList.add('hidden');
 
                 if (sections.length === 0) {
-                    grid.innerHTML = `<div class="col-span-full text-center py-12 text-gray-400">No hay datos disponibles</div>`;
+                    grid.innerHTML = `<div class="col-span-full text-center py-16 text-gray-400">
+                        <i class="fas fa-inbox text-4xl opacity-30"></i>
+                        <p class="mt-2 text-sm">No hay datos disponibles</p>
+                    </div>`;
                     return;
                 }
 
                 let total = 0;
                 grid.innerHTML = '';
+                
                 sections.forEach(sec => {
                     const count = parseInt(sec.student_count) || 0;
                     total += count;
                     const estudiantes = sec.estudiantes || [];
 
                     const card = document.createElement('div');
-                    card.className = 'card-hover bg-white rounded-xl shadow-sm border p-4';
+                    card.className = 'card-hover bg-white rounded-2xl shadow-card border border-gray-100/70 p-4 transition-all';
                     card.innerHTML = `
-                        <div class="flex justify-between items-start">
+                        <div class="flex items-start justify-between">
                             <div>
-                                <span class="text-xs font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-600">${sec.grado}</span>
-                                <h3 class="text-lg font-bold mt-1">${sec.nombre}</h3>
+                                <span class="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-600 uppercase tracking-wider">${sec.grado}</span>
+                                <h3 class="text-lg font-bold text-slate-800 mt-1">${sec.nombre}</h3>
                             </div>
-                            <span class="bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded-full text-sm font-medium">${count}</span>
+                            <span class="bg-indigo-50 text-indigo-600 px-2.5 py-0.5 rounded-full text-xs font-bold">${count}</span>
                         </div>
-                        <div class="text-xs text-gray-400 mt-1 flex gap-3">
+                        <div class="text-[11px] text-gray-400 mt-1 flex items-center gap-2 flex-wrap">
                             <span><i class="far fa-clock"></i> ${sec.jornada}</span>
-                            <span>${sec.tipo}</span>
+                            <span class="w-px h-3 bg-gray-200"></span>
+                            <span class="truncate max-w-[120px]">${sec.tipo}</span>
                         </div>
-                        <div class="mt-2 flex flex-wrap gap-1">
-                            ${estudiantes.slice(0, 4).map(e => `<span class="text-[10px] bg-gray-100 px-2 py-0.5 rounded">${e.nombre.split(',')[0]}</span>`).join('')}
-                            ${count > 4 ? `<span class="text-[10px] text-indigo-400">+${count-4}</span>` : ''}
+                        <div class="mt-3 flex flex-wrap gap-1">
+                            ${estudiantes.slice(0, 4).map(e => `<span class="text-[10px] bg-gray-100/80 px-2.5 py-0.5 rounded-full text-gray-600 truncate max-w-[100px]">${e.nombre.split(',')[0]}</span>`).join('')}
+                            ${count > 4 ? `<span class="text-[10px] text-indigo-400 font-medium">+${count-4}</span>` : ''}
                         </div>
                     `;
                     card.onclick = () => openDetail(sec.id);
                     grid.appendChild(card);
                 });
+                
                 document.getElementById('totalStudents').textContent = total;
 
             } catch (error) {
@@ -127,6 +250,7 @@
             }
         }
 
+        // ============ DETALLE DE SECCIÓN (CON NÚMEROS) ============
         async function openDetail(id) {
             try {
                 const res = await fetch(`${API_URL}/sections/${id}`);
@@ -134,39 +258,170 @@
                 const sec = await res.json();
 
                 const estudiantes = sec.estudiantes || [];
-                document.getElementById('modalTitle').textContent = `${sec.nombre} · ${sec.grado}`;
-                document.getElementById('modalBody').innerHTML = `
-                    <div class="grid grid-cols-2 gap-3 text-sm bg-gray-50 p-3 rounded-lg mb-4">
-                        <div><span class="text-gray-400">Tipo</span><br><strong>${sec.tipo}</strong></div>
-                        <div><span class="text-gray-400">Jornada</span><br><strong>${sec.jornada}</strong></div>
-                        <div class="col-span-2"><span class="text-gray-400">Total</span><br><strong class="text-indigo-600 text-lg">${estudiantes.length} estudiantes</strong></div>
+                document.getElementById('detailTitle').textContent = `${sec.nombre} · ${sec.grado}`;
+                
+                document.getElementById('detailBody').innerHTML = `
+                    <div class="grid grid-cols-2 gap-3 text-sm bg-gray-50/80 p-4 rounded-xl mb-5">
+                        <div><span class="text-gray-400 text-xs">Tipo</span><br><span class="font-medium text-gray-700">${sec.tipo}</span></div>
+                        <div><span class="text-gray-400 text-xs">Jornada</span><br><span class="font-medium text-gray-700">${sec.jornada}</span></div>
+                        <div class="col-span-2"><span class="text-gray-400 text-xs">Total estudiantes</span><br><span class="font-bold text-indigo-600 text-xl">${estudiantes.length}</span></div>
                     </div>
-                    <div class="space-y-1 max-h-48 overflow-y-auto">
-                        ${estudiantes.map(e => `
-                            <div class="flex justify-between text-sm border-b py-1 px-1 hover:bg-gray-50 rounded">
-                                <span class="text-xs text-gray-400">${e.nie}</span>
-                                <span>${e.nombre}</span>
-                                <span class="text-xs bg-green-100 text-green-700 px-2 rounded-full">${e.estado}</span>
-                            </div>
-                        `).join('')}
+                    <div class="border-t pt-4">
+                        <p class="text-sm font-semibold text-slate-600 mb-3 flex items-center gap-2">
+                            <i class="fas fa-list-ul text-indigo-400"></i>
+                            Listado de estudiantes <span class="text-gray-400 text-xs font-normal">(${estudiantes.length})</span>
+                        </p>
+                        <div class="max-h-56 overflow-y-auto pr-1 space-y-0.5">
+                            ${estudiantes.map((e, index) => `
+                                <div class="student-row flex items-center gap-3 text-sm border-b border-gray-50/80 py-1.5 px-2 rounded-lg hover:bg-gray-50/50 transition">
+                                    <span class="text-[10px] font-mono text-gray-400 w-6 text-right">${index + 1}</span>
+                                    <span class="font-mono text-[10px] text-gray-400 w-20 truncate">${e.nie}</span>
+                                    <span class="text-gray-700 flex-1 truncate">${e.nombre}</span>
+                                    <span class="text-[10px] bg-green-50 text-green-600 px-2 py-0.5 rounded-full whitespace-nowrap">${e.estado}</span>
+                                </div>
+                            `).join('')}
+                        </div>
                     </div>
                 `;
-                document.getElementById('modal').classList.remove('hidden');
+                document.getElementById('detailModal').classList.remove('hidden');
             } catch (error) {
-                alert('Error al cargar el detalle');
+                alert('Error al cargar el detalle: ' + error.message);
             }
         }
 
-        function closeModal() {
-            document.getElementById('modal').classList.add('hidden');
+        function closeDetailModal() {
+            document.getElementById('detailModal').classList.add('hidden');
         }
 
-        // Cerrar modal al hacer clic fuera
-        document.getElementById('modal').onclick = function(e) {
-            if (e.target === this) closeModal();
+        // ============ BUSCAR POR NIE ============
+        function openSearchModal() {
+            document.getElementById('searchModal').classList.remove('hidden');
+            document.getElementById('searchInput').value = '';
+            document.getElementById('searchResult').classList.add('hidden');
+            document.getElementById('searchInput').focus();
+        }
+
+        function closeSearchModal() {
+            document.getElementById('searchModal').classList.add('hidden');
+        }
+
+        async function searchStudent() {
+            const nie = document.getElementById('searchInput').value.trim();
+            const resultDiv = document.getElementById('searchResult');
+            
+            if (!nie) {
+                resultDiv.innerHTML = `<div class="text-red-500 text-sm p-3 bg-red-50 rounded-xl">⚠️ Por favor, ingresa un NIE</div>`;
+                resultDiv.classList.remove('hidden');
+                return;
+            }
+
+            resultDiv.innerHTML = `<div class="text-center py-4 text-gray-400 text-sm"><i class="fas fa-spinner fa-spin mr-2"></i>Buscando...</div>`;
+            resultDiv.classList.remove('hidden');
+
+            try {
+                const response = await fetch(`${API_URL}/students/search/${nie}`);
+                
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        throw new Error(`No se encontró estudiante con NIE: ${nie}`);
+                    }
+                    throw new Error('Error al buscar');
+                }
+                
+                const student = await response.json();
+                
+                // Cerrar modal de búsqueda y abrir resultado
+                closeSearchModal();
+                showStudentResult(student);
+                
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="text-red-500 text-sm p-3 bg-red-50 rounded-xl">⚠️ ${error.message}</div>`;
+            }
+        }
+
+        // ============ MOSTRAR RESULTADO DEL ESTUDIANTE ============
+        function showStudentResult(student) {
+            const modal = document.getElementById('studentResultModal');
+            const body = document.getElementById('studentResultBody');
+            
+            body.innerHTML = `
+                <div class="space-y-4">
+                    <div class="bg-gradient-to-r from-indigo-50 to-blue-50 p-5 rounded-2xl">
+                        <div class="flex items-center gap-3 mb-2">
+                            <div class="w-14 h-14 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 text-2xl">
+                                <i class="fas fa-user-graduate"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-800">${student.nombre}</h3>
+                                <p class="text-sm text-gray-500">NIE: <span class="font-mono font-semibold text-indigo-600">${student.nie}</span></p>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-1 mt-2">
+                            <span class="text-[10px] bg-green-100 text-green-700 px-2.5 py-0.5 rounded-full">${student.estado || 'Matriculado'}</span>
+                            ${student.validada ? `<span class="text-[10px] bg-blue-100 text-blue-700 px-2.5 py-0.5 rounded-full">✅ Validada</span>` : ''}
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                        <div class="bg-gray-50 p-3 rounded-xl">
+                            <span class="text-gray-400 text-xs uppercase tracking-wider">Institución</span>
+                            <p class="font-medium text-gray-700">Instituto Nacional "Cornelio Azenón Sierra"</p>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded-xl">
+                            <span class="text-gray-400 text-xs uppercase tracking-wider">Grado</span>
+                            <p class="font-medium text-gray-700">${student.grado || 'No especificado'}</p>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded-xl">
+                            <span class="text-gray-400 text-xs uppercase tracking-wider">Sección</span>
+                            <p class="font-medium text-gray-700">${student.seccion_nombre || student.seccion_id || 'No asignado'}</p>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded-xl">
+                            <span class="text-gray-400 text-xs uppercase tracking-wider">Jornada</span>
+                            <p class="font-medium text-gray-700">${student.jornada || 'No especificada'}</p>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded-xl md:col-span-2">
+                            <span class="text-gray-400 text-xs uppercase tracking-wider">Tipo de Bachillerato</span>
+                            <p class="font-medium text-gray-700">${student.tipo || 'No especificado'}</p>
+                        </div>
+                        ${student.observacion ? `
+                        <div class="bg-gray-50 p-3 rounded-xl md:col-span-2">
+                            <span class="text-gray-400 text-xs uppercase tracking-wider">Observación</span>
+                            <p class="font-medium text-gray-700">${student.observacion}</p>
+                        </div>
+                        ` : ''}
+                    </div>
+                    
+                    <div class="text-center text-[10px] text-gray-400 pt-2 border-t">
+                        Datos del año lectivo 2026
+                    </div>
+                </div>
+            `;
+            
+            modal.classList.remove('hidden');
+        }
+
+        function closeStudentResultModal() {
+            document.getElementById('studentResultModal').classList.add('hidden');
+        }
+
+        // ============ EVENTOS ============
+        // Enter para buscar
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') searchStudent();
+        });
+
+        // Cerrar modales al hacer clic fuera
+        document.getElementById('detailModal').onclick = function(e) {
+            if (e.target === this) closeDetailModal();
+        };
+        document.getElementById('searchModal').onclick = function(e) {
+            if (e.target === this) closeSearchModal();
+        };
+        document.getElementById('studentResultModal').onclick = function(e) {
+            if (e.target === this) closeStudentResultModal();
         };
 
-        // Cargar datos al inicio
+        // ============ INICIAR ============
         loadData();
     </script>
 </body>
