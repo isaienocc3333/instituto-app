@@ -72,7 +72,7 @@ exports.update = async (req, res, next) => {
 exports.searchByNie = async (req, res, next) => {
     try {
         const { nie } = req.params;
-        
+
         const result = await pool.query(`
             SELECT 
                 e.*,
@@ -84,14 +84,14 @@ exports.searchByNie = async (req, res, next) => {
             LEFT JOIN secciones s ON e.seccion_id = s.id
             WHERE e.nie = $1
         `, [nie]);
-        
+
         if (result.rows.length === 0) {
-            return res.status(404).json({ 
+            return res.status(404).json({
                 error: 'Estudiante no encontrado',
                 message: `No se encontró ningún estudiante con NIE: ${nie}`
             });
         }
-        
+
         res.json(result.rows[0]);
     } catch (error) {
         next(error);
@@ -106,6 +106,33 @@ exports.delete = async (req, res, next) => {
             return res.status(404).json({ error: 'Estudiante no encontrado' });
         }
         res.json({ message: 'Estudiante eliminado correctamente' });
+    } catch (error) {
+        next(error);
+    }
+};
+
+exports.updatePhoto = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const { foto } = req.body; // foto es un string en base64
+
+        if (!foto) {
+            return res.status(400).json({ error: 'La foto es requerida' });
+        }
+
+        const result = await pool.query(
+            'UPDATE estudiantes SET foto = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2 RETURNING *',
+            [foto, id]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({ error: 'Estudiante no encontrado' });
+        }
+
+        res.json({
+            message: 'Foto actualizada correctamente',
+            estudiante: result.rows[0]
+        });
     } catch (error) {
         next(error);
     }

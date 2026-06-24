@@ -44,6 +44,69 @@
             background: #f8faff;
         }
         
+        .avatar-circle {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #eef2ff, #e0e7ff);
+            color: #4f46e5;
+            font-size: 24px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .avatar-circle:hover {
+            border-color: #4f46e5;
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(79, 70, 229, 0.25);
+        }
+        
+        .avatar-circle img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .avatar-circle .camera-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .avatar-circle:hover .camera-overlay {
+            opacity: 1;
+        }
+        
+        .camera-preview {
+            width: 100%;
+            max-width: 400px;
+            border-radius: 16px;
+            overflow: hidden;
+            background: #000;
+        }
+        
+        .camera-preview video {
+            width: 100%;
+            display: block;
+        }
+        
+        .camera-preview canvas {
+            display: none;
+        }
+        
         ::-webkit-scrollbar {
             width: 6px;
         }
@@ -57,6 +120,11 @@
         }
         ::-webkit-scrollbar-thumb:hover {
             background: #a78bfa;
+        }
+        
+        .photo-container {
+            position: relative;
+            display: inline-block;
         }
     </style>
 </head>
@@ -117,7 +185,6 @@
     <!-- ============ MODAL DETALLE DE SECCIÓN ============ -->
     <div id="detailModal" class="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 hidden p-4">
         <div class="bg-white w-full max-w-3xl max-h-[85vh] rounded-2xl shadow-2xl overflow-hidden modal-enter">
-            <!-- Header -->
             <div class="p-5 border-b flex justify-between items-center sticky top-0 bg-white z-10">
                 <div>
                     <span class="text-xs font-semibold uppercase tracking-wider text-indigo-400"><i class="fas fa-users mr-1"></i> Detalle de sección</span>
@@ -127,7 +194,6 @@
                     <i class="fas fa-times"></i>
                 </button>
             </div>
-            <!-- Body -->
             <div id="detailBody" class="p-5 overflow-y-auto max-h-[70vh]">
             </div>
         </div>
@@ -136,7 +202,6 @@
     <!-- ============ MODAL BUSCAR POR NIE ============ -->
     <div id="searchModal" class="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 hidden p-4">
         <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden modal-enter">
-            <!-- Header -->
             <div class="p-5 border-b flex justify-between items-center">
                 <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
                     <i class="fas fa-search text-indigo-500"></i>
@@ -146,7 +211,6 @@
                     <i class="fas fa-times"></i>
                 </button>
             </div>
-            <!-- Body -->
             <div class="p-5">
                 <p class="text-sm text-gray-400 mb-4">Ingresa el NIE del estudiante para ver sus datos completos.</p>
                 <div class="flex gap-2">
@@ -178,9 +242,41 @@
         </div>
     </div>
 
+    <!-- ============ MODAL CÁMARA ============ -->
+    <div id="cameraModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 hidden p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden modal-enter">
+            <div class="p-4 border-b flex justify-between items-center">
+                <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fas fa-camera text-indigo-500"></i>
+                    Tomar foto
+                </h2>
+                <button onclick="closeCameraModal()" class="w-9 h-9 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-600 transition text-xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="p-4 text-center">
+                <div class="camera-preview mx-auto">
+                    <video id="video" autoplay playsinline></video>
+                    <canvas id="canvas"></canvas>
+                </div>
+                <div class="flex gap-3 justify-center mt-4">
+                    <button onclick="capturePhoto()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2.5 rounded-xl text-sm font-medium transition flex items-center gap-2 shadow-md shadow-indigo-200">
+                        <i class="fas fa-camera"></i>
+                        Tomar foto
+                    </button>
+                    <button onclick="closeCameraModal()" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-6 py-2.5 rounded-xl text-sm font-medium transition">
+                        Cancelar
+                    </button>
+                </div>
+                <p id="cameraStatus" class="text-xs text-gray-400 mt-3"></p>
+            </div>
+        </div>
+    </div>
+
     <script>
         // ============ CONFIGURACIÓN ============
         const API_URL = 'http://localhost:5000/api';
+        let currentStudentId = null;
 
         // ============ CARGAR DATOS ============
         async function loadData() {
@@ -248,7 +344,7 @@
             }
         }
 
-        // ============ DETALLE DE SECCIÓN (CON NÚMEROS) ============
+        // ============ DETALLE DE SECCIÓN ============
         async function openDetail(id) {
             try {
                 const res = await fetch(`${API_URL}/sections/${id}`);
@@ -327,8 +423,6 @@
                 }
                 
                 const student = await response.json();
-                
-                // Cerrar modal de búsqueda y abrir resultado
                 closeSearchModal();
                 showStudentResult(student);
                 
@@ -342,21 +436,34 @@
             const modal = document.getElementById('studentResultModal');
             const body = document.getElementById('studentResultBody');
             
+            currentStudentId = student.id;
+            
+            const fotoHtml = student.foto 
+                ? `<img src="${student.foto}" alt="Foto de ${student.nombre}" class="w-full h-full object-cover">`
+                : `<i class="fas fa-user-graduate"></i>`;
+            
             body.innerHTML = `
                 <div class="space-y-4">
                     <div class="bg-gradient-to-r from-indigo-50 to-blue-50 p-5 rounded-2xl">
-                        <div class="flex items-center gap-3 mb-2">
-                            <div class="w-14 h-14 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 text-2xl">
-                                <i class="fas fa-user-graduate"></i>
+                        <div class="flex items-center gap-4">
+                            <!-- Avatar con cámara -->
+                            <div class="photo-container">
+                                <div class="avatar-circle" onclick="openCamera('${student.id}')" title="Haz clic para tomar foto">
+                                    ${fotoHtml}
+                                    <div class="camera-overlay">
+                                        <i class="fas fa-camera"></i>
+                                    </div>
+                                </div>
                             </div>
-                            <div>
+                            <div class="flex-1">
                                 <h3 class="text-lg font-bold text-slate-800">${student.nombre}</h3>
                                 <p class="text-sm text-gray-500">NIE: <span class="font-mono font-semibold text-indigo-600">${student.nie}</span></p>
                             </div>
                         </div>
-                        <div class="flex flex-wrap gap-1 mt-2">
+                        <div class="flex flex-wrap gap-1 mt-3">
                             <span class="text-[10px] bg-green-100 text-green-700 px-2.5 py-0.5 rounded-full">${student.estado || 'Matriculado'}</span>
                             ${student.validada ? `<span class="text-[10px] bg-blue-100 text-blue-700 px-2.5 py-0.5 rounded-full">✅ Validada</span>` : ''}
+                            ${student.foto ? `<span class="text-[10px] bg-purple-100 text-purple-700 px-2.5 py-0.5 rounded-full">📸 Foto</span>` : ''}
                         </div>
                     </div>
                     
@@ -402,13 +509,118 @@
             document.getElementById('studentResultModal').classList.add('hidden');
         }
 
+        // ============ CÁMARA ============
+        let stream = null;
+        let photoData = null;
+
+        async function openCamera(studentId) {
+            currentStudentId = studentId;
+            const modal = document.getElementById('cameraModal');
+            const video = document.getElementById('video');
+            const status = document.getElementById('cameraStatus');
+            
+            modal.classList.remove('hidden');
+            status.textContent = 'Iniciando cámara...';
+            
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: 'user', width: { ideal: 400 }, height: { ideal: 400 } },
+                    audio: false 
+                });
+                video.srcObject = stream;
+                await video.play();
+                status.textContent = '📸 Listo para tomar la foto';
+            } catch (error) {
+                console.error('Error al acceder a la cámara:', error);
+                status.textContent = '❌ No se pudo acceder a la cámara. Verifica los permisos.';
+                alert('No se pudo acceder a la cámara. Por favor, verifica los permisos en tu navegador.');
+            }
+        }
+
+        function closeCameraModal() {
+            const modal = document.getElementById('cameraModal');
+            const video = document.getElementById('video');
+            
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+            video.srcObject = null;
+            modal.classList.add('hidden');
+        }
+
+        function capturePhoto() {
+            const video = document.getElementById('video');
+            const canvas = document.getElementById('canvas');
+            const status = document.getElementById('cameraStatus');
+            
+            // Configurar canvas del tamaño del video
+            canvas.width = video.videoWidth || 400;
+            canvas.height = video.videoHeight || 400;
+            
+            // Dibujar el frame actual
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            // Convertir a base64
+            photoData = canvas.toDataURL('image/jpeg', 0.9);
+            
+            status.textContent = '✅ Foto capturada. Guardando...';
+            
+            // Guardar la foto
+            savePhoto(currentStudentId, photoData);
+        }
+
+        async function savePhoto(studentId, fotoBase64) {
+            try {
+                const response = await fetch(`${API_URL}/students/${studentId}/photo`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ foto: fotoBase64 })
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Error al guardar la foto');
+                }
+                
+                const result = await response.json();
+                document.getElementById('cameraStatus').textContent = '✅ Foto guardada exitosamente!';
+                
+                // Cerrar la cámara y actualizar el modal
+                setTimeout(() => {
+                    closeCameraModal();
+                    // Actualizar el modal del estudiante
+                    if (result.estudiante) {
+                        // Cerrar el modal actual y reabrir con los datos actualizados
+                        closeStudentResultModal();
+                        // Buscar de nuevo al estudiante
+                        searchStudentByNie(result.estudiante.nie);
+                    }
+                }, 1000);
+                
+            } catch (error) {
+                console.error('Error al guardar la foto:', error);
+                document.getElementById('cameraStatus').textContent = `❌ Error: ${error.message}`;
+            }
+        }
+
+        async function searchStudentByNie(nie) {
+            try {
+                const response = await fetch(`${API_URL}/students/search/${nie}`);
+                if (!response.ok) throw new Error('Error al buscar');
+                const student = await response.json();
+                showStudentResult(student);
+            } catch (error) {
+                console.error('Error al recargar:', error);
+            }
+        }
+
         // ============ EVENTOS ============
-        // Enter para buscar
         document.getElementById('searchInput').addEventListener('keypress', function(e) {
             if (e.key === 'Enter') searchStudent();
         });
 
-        // Cerrar modales al hacer clic fuera
         document.getElementById('detailModal').onclick = function(e) {
             if (e.target === this) closeDetailModal();
         };
@@ -417,6 +629,9 @@
         };
         document.getElementById('studentResultModal').onclick = function(e) {
             if (e.target === this) closeStudentResultModal();
+        };
+        document.getElementById('cameraModal').onclick = function(e) {
+            if (e.target === this) closeCameraModal();
         };
 
         // ============ INICIAR ============
