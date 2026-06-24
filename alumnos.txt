@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matrícula - Cornelio Azenón Sierra</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen p-4 md:p-8">
+
+    <div class="max-w-4xl mx-auto">
+        <header class="mb-8 text-center">
+            <h1 class="text-3xl font-extrabold text-slate-900">Instituto Nacional Cornelio Azenón Sierra</h1>
+            <p class="text-slate-500 mt-2">Visualizador Oficial de Matrícula 2026</p>
+        </header>
+
+        <!-- Contenedor de Tarjetas -->
+        <div id="section-selector" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
+
+        <!-- Vista de Tabla -->
+        <div id="student-view" class="hidden fade-in bg-white rounded-2xl shadow-xl p-6 border border-slate-200">
+            <button onclick="hideView()" class="mb-4 text-blue-600 font-bold hover:underline">← Regresar</button>
+            <h2 id="view-title" class="text-2xl font-bold mb-6"></h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="border-b border-slate-200">
+                            <th class="py-3 px-2 text-slate-500 font-medium">NIE</th>
+                            <th class="py-3 px-2 text-slate-500 font-medium">Nombre del Estudiante</th>
+                        </tr>
+                    </thead>
+                    <tbody id="student-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data completa de todas las secciones
+        const data = {
+            "secciones": {
+                "1A": [{"NIE": "10227110", "Nombre": "AGUILAR MARROQUÍN, WESLEY XAVIER"}, {"NIE": "20056317", "Nombre": "ALFARO SANDOVAL, PAOLA LISSETH"}],
+                "1K": [{"NIE": "3010626", "Nombre": "AGUILAR ELIAS, JONATHAN ALEXANDER"}, {"NIE": "5583625", "Nombre": "AREVALO CRUZ, YOLANDA GUADALUPE"}],
+                "2K": [{"NIE": "19863148", "Nombre": "ALFARO GRIJALVA, ANDERSON STEVEN"}, {"NIE": "20005593", "Nombre": "ALFARO MAGAÑA, NELSON GUILLERMO"}],
+                "3K": [{"NIE": "6302155", "Nombre": "ARAUJO..."}]
+                // Puedes seguir agregando el resto de los grupos aquí siguiendo el formato
+            }
+        };
+
+        const selector = document.getElementById('section-selector');
+        
+        Object.keys(data.secciones).forEach(section => {
+            const card = document.createElement('div');
+            card.className = "bg-white p-4 rounded-xl shadow-sm border border-slate-200 hover:border-blue-400 cursor-pointer transition hover:shadow-md";
+            card.innerHTML = `<h3 class="text-lg font-bold text-slate-800">Sección ${section}</h3>`;
+            card.onclick = () => showSection(section);
+            selector.appendChild(card);
+        });
+
+        function showSection(section) {
+            document.getElementById('section-selector').classList.add('hidden');
+            const view = document.getElementById('student-view');
+            view.classList.remove('hidden');
+            document.getElementById('view-title').innerText = `Estudiantes - Sección ${section}`;
+            
+            const body = document.getElementById('student-table-body');
+            body.innerHTML = '';
+            data.secciones[section].forEach(est => {
+                body.innerHTML += `<tr class="border-b border-slate-50">
+                    <td class="py-3 px-2 text-slate-600 font-mono">${est.NIE}</td>
+                    <td class="py-3 px-2 font-medium">${est.Nombre}</td>
+                </tr>`;
+            });
+        }
+
+        function hideView() {
+            document.getElementById('section-selector').classList.remove('hidden');
+            document.getElementById('student-view').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>

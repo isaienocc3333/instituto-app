@@ -1,0 +1,83 @@
+const pool = require('../db/pool');
+
+exports.getAll = async (req, res, next) => {
+    try {
+        const result = await pool.query('SELECT * FROM estudiantes ORDER BY nombre');
+        res.json(result.rows);
+    } catch (error) {
+        next(error);
+    }
+};
+
+exports.getById = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const result = await pool.query('SELECT * FROM estudiantes WHERE id = $1', [id]);
+        if (result.rows.length === 0) {
+            return res.status(404).json({ error: 'Estudiante no encontrado' });
+        }
+        res.json(result.rows[0]);
+    } catch (error) {
+        next(error);
+    }
+};
+
+exports.getBySection = async (req, res, next) => {
+    try {
+        const { sectionId } = req.params;
+        const result = await pool.query(
+            'SELECT * FROM estudiantes WHERE seccion_id = $1 ORDER BY nombre',
+            [sectionId]
+        );
+        res.json(result.rows);
+    } catch (error) {
+        next(error);
+    }
+};
+
+exports.create = async (req, res, next) => {
+    try {
+        const { nie, nombre, estado, observacion, validada, seccion_id } = req.body;
+        const result = await pool.query(
+            `INSERT INTO estudiantes (nie, nombre, estado, observacion, validada, seccion_id) 
+             VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+            [nie, nombre, estado || 'Matriculado', observacion, validada !== undefined ? validada : true, seccion_id]
+        );
+        res.status(201).json(result.rows[0]);
+    } catch (error) {
+        next(error);
+    }
+};
+
+exports.update = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const { nie, nombre, estado, observacion, validada, seccion_id } = req.body;
+        const result = await pool.query(
+            `UPDATE estudiantes SET 
+                nie = $1, nombre = $2, estado = $3, observacion = $4, 
+                validada = $5, seccion_id = $6, updated_at = CURRENT_TIMESTAMP 
+             WHERE id = $7 RETURNING *`,
+            [nie, nombre, estado, observacion, validada, seccion_id, id]
+        );
+        if (result.rows.length === 0) {
+            return res.status(404).json({ error: 'Estudiante no encontrado' });
+        }
+        res.json(result.rows[0]);
+    } catch (error) {
+        next(error);
+    }
+};
+
+exports.delete = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const result = await pool.query('DELETE FROM estudiantes WHERE id = $1 RETURNING id', [id]);
+        if (result.rows.length === 0) {
+            return res.status(404).json({ error: 'Estudiante no encontrado' });
+        }
+        res.json({ message: 'Estudiante eliminado correctamente' });
+    } catch (error) {
+        next(error);
+    }
+};
