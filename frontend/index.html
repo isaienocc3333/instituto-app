@@ -36,12 +36,14 @@
             to { opacity: 1; transform: scale(1) translateY(0); }
         }
         
-        .badge {
-            background: linear-gradient(135deg, #eef2ff, #e0e7ff);
+        .student-row {
+            transition: all 0.2s ease;
+            cursor: pointer;
+            border-radius: 10px;
         }
-        
         .student-row:hover {
-            background: #f8faff;
+            background: #eef2ff !important;
+            transform: translateX(4px);
         }
         
         .avatar-circle {
@@ -59,6 +61,7 @@
             border: 3px solid transparent;
             position: relative;
             overflow: hidden;
+            flex-shrink: 0;
         }
         
         .avatar-circle:hover {
@@ -84,6 +87,7 @@
             font-size: 20px;
             opacity: 0;
             transition: opacity 0.3s ease;
+            border-radius: 50%;
         }
         
         .avatar-circle:hover .camera-overlay {
@@ -96,6 +100,7 @@
             border-radius: 16px;
             overflow: hidden;
             background: #000;
+            margin: 0 auto;
         }
         
         .camera-preview video {
@@ -105,6 +110,35 @@
         
         .camera-preview canvas {
             display: none;
+        }
+        
+        .photo-container {
+            position: relative;
+            display: inline-block;
+        }
+        
+        .btn-change-photo {
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: white;
+            padding: 8px 20px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 500;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-change-photo:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(79, 70, 229, 0.3);
+        }
+        
+        .btn-change-photo:active {
+            transform: scale(0.95);
         }
         
         ::-webkit-scrollbar {
@@ -120,11 +154,6 @@
         }
         ::-webkit-scrollbar-thumb:hover {
             background: #a78bfa;
-        }
-        
-        .photo-container {
-            position: relative;
-            display: inline-block;
         }
     </style>
 </head>
@@ -146,12 +175,10 @@
                 </p>
             </div>
             <div class="flex items-center gap-4 flex-wrap">
-                <!-- BOTÓN BUSCAR -->
                 <button onclick="openSearchModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-medium transition flex items-center gap-2 shadow-md shadow-indigo-200">
                     <i class="fas fa-search"></i>
                     Buscar por NIE
                 </button>
-                <!-- CONTADOR -->
                 <div class="flex items-center gap-3 bg-white px-4 py-2 rounded-xl shadow-card border border-gray-100">
                     <i class="fas fa-database text-green-500"></i>
                     <span class="text-xs font-medium text-slate-500">PostgreSQL</span>
@@ -225,13 +252,13 @@
         </div>
     </div>
 
-    <!-- ============ MODAL RESULTADO DE BÚSQUEDA ============ -->
+    <!-- ============ MODAL RESULTADO DE BÚSQUEDA / PERFIL ============ -->
     <div id="studentResultModal" class="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 hidden p-4">
         <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden modal-enter">
             <div class="p-5 border-b flex justify-between items-center">
                 <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
                     <i class="fas fa-user-graduate text-indigo-500"></i>
-                    Datos del estudiante
+                    Perfil del estudiante
                 </h2>
                 <button onclick="closeStudentResultModal()" class="w-9 h-9 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-600 transition text-xl">
                     <i class="fas fa-times"></i>
@@ -255,11 +282,11 @@
                 </button>
             </div>
             <div class="p-4 text-center">
-                <div class="camera-preview mx-auto">
+                <div class="camera-preview">
                     <video id="video" autoplay playsinline></video>
                     <canvas id="canvas"></canvas>
                 </div>
-                <div class="flex gap-3 justify-center mt-4">
+                <div class="flex gap-3 justify-center mt-4 flex-wrap">
                     <button onclick="capturePhoto()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2.5 rounded-xl text-sm font-medium transition flex items-center gap-2 shadow-md shadow-indigo-200">
                         <i class="fas fa-camera"></i>
                         Tomar foto
@@ -367,11 +394,12 @@
                         </p>
                         <div class="max-h-56 overflow-y-auto pr-1 space-y-0.5">
                             ${estudiantes.map((e, index) => `
-                                <div class="student-row flex items-center gap-3 text-sm border-b border-gray-50/80 py-1.5 px-2 rounded-lg hover:bg-gray-50/50 transition">
+                                <div class="student-row flex items-center gap-3 text-sm border-b border-gray-50/80 py-1.5 px-2 rounded-lg hover:bg-gray-50/50 transition" onclick="showStudentProfile('${e.nie}')">
                                     <span class="text-[10px] font-mono text-gray-400 w-6 text-right">${index + 1}</span>
                                     <span class="font-mono text-[10px] text-gray-400 w-20 truncate">${e.nie}</span>
                                     <span class="text-gray-700 flex-1 truncate">${e.nombre}</span>
                                     <span class="text-[10px] bg-green-50 text-green-600 px-2 py-0.5 rounded-full whitespace-nowrap">${e.estado}</span>
+                                    <i class="fas fa-chevron-right text-[10px] text-gray-300"></i>
                                 </div>
                             `).join('')}
                         </div>
@@ -385,6 +413,21 @@
 
         function closeDetailModal() {
             document.getElementById('detailModal').classList.add('hidden');
+        }
+
+        // ============ MOSTRAR PERFIL DE ESTUDIANTE (desde lista) ============
+        async function showStudentProfile(nie) {
+            try {
+                const response = await fetch(`${API_URL}/students/search/${nie}`);
+                if (!response.ok) throw new Error('Error al cargar perfil');
+                const student = await response.json();
+                
+                // Cerrar el modal de detalle y abrir el perfil
+                closeDetailModal();
+                showStudentResult(student);
+            } catch (error) {
+                alert('Error al cargar el perfil: ' + error.message);
+            }
         }
 
         // ============ BUSCAR POR NIE ============
@@ -431,7 +474,7 @@
             }
         }
 
-        // ============ MOSTRAR RESULTADO DEL ESTUDIANTE ============
+        // ============ MOSTRAR RESULTADO DEL ESTUDIANTE / PERFIL ============
         function showStudentResult(student) {
             const modal = document.getElementById('studentResultModal');
             const body = document.getElementById('studentResultBody');
@@ -460,10 +503,17 @@
                                 <p class="text-sm text-gray-500">NIE: <span class="font-mono font-semibold text-indigo-600">${student.nie}</span></p>
                             </div>
                         </div>
-                        <div class="flex flex-wrap gap-1 mt-3">
+                        <div class="flex flex-wrap gap-2 mt-3">
                             <span class="text-[10px] bg-green-100 text-green-700 px-2.5 py-0.5 rounded-full">${student.estado || 'Matriculado'}</span>
                             ${student.validada ? `<span class="text-[10px] bg-blue-100 text-blue-700 px-2.5 py-0.5 rounded-full">✅ Validada</span>` : ''}
                             ${student.foto ? `<span class="text-[10px] bg-purple-100 text-purple-700 px-2.5 py-0.5 rounded-full">📸 Foto</span>` : ''}
+                        </div>
+                        <!-- BOTÓN CAMBIAR FOTO -->
+                        <div class="mt-3">
+                            <button onclick="openCamera('${student.id}')" class="btn-change-photo">
+                                <i class="fas fa-camera"></i>
+                                Cambiar foto
+                            </button>
                         </div>
                     </div>
                     
@@ -511,7 +561,6 @@
 
         // ============ CÁMARA ============
         let stream = null;
-        let photoData = null;
 
         async function openCamera(studentId) {
             currentStudentId = studentId;
@@ -554,20 +603,16 @@
             const canvas = document.getElementById('canvas');
             const status = document.getElementById('cameraStatus');
             
-            // Configurar canvas del tamaño del video
             canvas.width = video.videoWidth || 400;
             canvas.height = video.videoHeight || 400;
             
-            // Dibujar el frame actual
             const ctx = canvas.getContext('2d');
             ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
             
-            // Convertir a base64
-            photoData = canvas.toDataURL('image/jpeg', 0.9);
+            const photoData = canvas.toDataURL('image/jpeg', 0.9);
             
             status.textContent = '✅ Foto capturada. Guardando...';
             
-            // Guardar la foto
             savePhoto(currentStudentId, photoData);
         }
 
@@ -587,14 +632,10 @@
                 const result = await response.json();
                 document.getElementById('cameraStatus').textContent = '✅ Foto guardada exitosamente!';
                 
-                // Cerrar la cámara y actualizar el modal
                 setTimeout(() => {
                     closeCameraModal();
-                    // Actualizar el modal del estudiante
                     if (result.estudiante) {
-                        // Cerrar el modal actual y reabrir con los datos actualizados
                         closeStudentResultModal();
-                        // Buscar de nuevo al estudiante
                         searchStudentByNie(result.estudiante.nie);
                     }
                 }, 1000);
